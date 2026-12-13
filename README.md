@@ -1,25 +1,21 @@
-# 星流播放器 · Xingliu Android Player
+# 星流即看 · Xingliu Watch for Android
 
-面向 Android 手机和平板的开源播放器。用「直播」「电影」「电视剧」管理你有权观看的片源，不内置商业频道或收费影视目录。
+开源安卓播放器，打开就能选：电视直播、电影、电视剧、短剧。首页内置精选，不需要注册或导入片源。
 
-- 粘贴可直接播放的 HTTPS HLS (.m3u8) 或 MP4 地址。
-- 从手机文件导入 M3U / M3U8 频道表，归入当前栏目；HLS 播放清单本身应通过「添加链接」加入。
-- 长按删除片源。所有自定义条目只保存在本机，不需要注册；播放时设备会访问对应提供商。
-- 内置 NASA Live、Blender 开源短片和 NASA+ 系列作为官方网页入口，通过浏览器打开。
-- 仅支持设备自身解码能力范围内的内容；不处理付费登录、DRM、破解或地理限制绕过。只添加公开授权或你有播放许可的内容。
+- 央视与广东卫视直播、1905 电影、央视电视剧、央视频与爱奇艺的内容均跳转到对应的官方播放页面。登录、会员和地区要求由平台决定。
+- Blender 开放电影与 Caminandes 三集，可在应用内直接播放。外部视频由其提供方提供，项目不托管影片。
+- 「片源管理」保留手动添加 HTTPS HLS / MP4 和导入本地 M3U 的功能。自定义条目只保存在设备上。
+- 不绕过 DRM、登录、会员付费或地理限制。
 
-## 下载测试版
+## 安卓安装包
 
-[下载 Xingliu Android 0.1.0 APK](https://github.com/kingzfd-png/xingliu-android/raw/refs/heads/main/downloads/Xingliu-Android-0.1.0.apk)（Android 6.0+，已签名测试版）。
+[下载 Xingliu Watch 0.2.0 APK](https://raw.githubusercontent.com/kingzfd-png/xingliu-android/main/downloads/Xingliu-Watch-0.2.0.apk)（Android 6.0+ 签名测试版）。
+应用显示为「星流即看」，与旧版「星流播放器」可以同时安装。旧版自定义片源不自动迁移。
 
-## Build
+## Build and test
 
-Requirements: JDK 17+, Android SDK Platform 35, Gradle 8.9, Internet access to Google Maven for initial setup.
-Open this directory in Android Studio, or run `gradle --no-daemon :app:assembleDebug`.
-APK: `app/build/outputs/apk/debug/app-debug.apk`. Requires Android 6.0 or later.
-The debug APK is for sideload testing, not Play Store publishing. If Android blocks the install, allow installs only for the trusted file-opening app for this installation, then turn the permission back off. If sideload is blocked by device policy, do not bypass it.
-GitHub Actions can build and provide the APK under the workflow run's Artifacts.
+JDK 17+, Android SDK Platform 35, Gradle 8.9. Run `gradle --no-daemon :app:assembleDebug` or open it in Android Studio. Run `bash tests/check-playlist.sh` to test M3U parsing and catalog entries.
 
-Run the dependency-free M3U parser tests: `bash tests/check-playlist.sh`.
-
-Code: MIT (see LICENSE). External content remains subject to its providers' terms. Big Buck Bunny © 2008 Blender Foundation / www.bigbuckbunny.org, CC BY 3.0.
+Code: MIT. External content is governed by its respective rights and platforms.
+- [Big Buck Bunny](https://studio.blender.org/projects/big-buck-bunny/) and [Tears of Steel](https://studio.blender.org/projects/tears-of-steel/) © Blender Foundation, CC BY 3.0, via Mux public test streams.
+- [Caminandes 1 and 2](https://studio.blender.org/projects/caminandes-2/) and [Caminandes 3](https://studio.blender.org/projects/caminandes-3/) © Blender Foundation and the Caminandes creators. See the original projects for credits and the Creative Commons licenses. Linked MP4 copies are hosted by Internet Archive.

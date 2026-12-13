@@ -18,7 +18,9 @@ import java.util.concurrent.*;
 public class MainActivity extends Activity {
     private final List<Source> items=new ArrayList<>();
     private final ExecutorService io=Executors.newSingleThreadExecutor();
-    private final String[] tabs={"电视直播","电影","电视剧"};
+    private final String[] tabs={"直播","电影","电视剧","短剧"};
+    private final String[] headings={"电视直播","电影","电视剧","短剧"};
+    private boolean manage=false;
     private int category=0, importCategory=0;
     private static final int BASE=0xff10172a, PANEL=0xff202c45, INK=0xffedf5ff, DIM=0xffb8c8e2, ACC=0xff83daff;
     private static final int PICK=601;
@@ -26,11 +28,12 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         getWindow().setStatusBarColor(BASE);
         getWindow().setNavigationBarColor(BASE);
-        if(b!=null){category=b.getInt("category");importCategory=b.getInt("importCategory");}
+        if(b!=null){category=validCategory(b.getInt("category"));importCategory=validCategory(b.getInt("importCategory"));manage=b.getBoolean("manage");}
         restore(); render();
     }
-    @Override protected void onSaveInstanceState(Bundle b){b.putInt("category",category);b.putInt("importCategory",importCategory);super.onSaveInstanceState(b);}
+    @Override protected void onSaveInstanceState(Bundle b){b.putInt("category",category);b.putInt("importCategory",importCategory);b.putBoolean("manage",manage);super.onSaveInstanceState(b);}
     @Override protected void onDestroy(){io.shutdownNow();super.onDestroy();}
+    private int validCategory(int c){return c>=0&&c<tabs.length?c:0;}
     private void restore(){
         try {
             JSONArray a=new JSONArray(getPreferences(0).getString("sources","[]"));
@@ -68,31 +71,33 @@ public class MainActivity extends Activity {
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(BASE);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(20),dp(26),dp(20),dp(28));
         scroll.addView(root);
-        root.addView(label("星流播放器",30,INK,true));
-        TextView desc=label("直播 · 电影 · 电视剧",15,DIM,false);desc.setPadding(0,dp(4),0,dp(22));root.addView(desc);
-        LinearLayout t=new LinearLayout(this);for(int i=0;i<3;i++){final int k=i;addWeighted(t,action(tabs[i],i==category,()->{category=k;render();}));}root.addView(t);
-        LinearLayout b=new LinearLayout(this);b.setPadding(0,dp(14),0,dp(20));
-        addWeighted(b,action("＋ 添加链接",false,this::addDialog));addWeighted(b,action("导入 M3U",false,this::pick));root.addView(b);
-        root.addView(label(tabs[category],21,INK,true));
-        int count=0;
-        for(Source s:items)if(s.category==category){showRow(root,s,false);count++;}
-        if(count==0){
-            TextView tip=label("还没有添加内容。可粘贴有播放权限的 HTTPS 视频或直播流链接。",15,DIM,false);
-            tip.setPadding(0,dp(12),0,dp(12));root.addView(tip);
+        root.addView(label("星流 · 即看",30,INK,true));
+        TextView desc=label("电视直播、电影、电视剧、短剧，无需导入",14,DIM,false);
+        desc.setPadding(0,dp(4),0,dp(20));root.addView(desc);
+        LinearLayout t=new LinearLayout(this);
+        for(int i=0;i<tabs.length;i++){final int k=i;addWeighted(t,action(tabs[i],i==category,()->{category=k;manage=false;render();}));}
+        root.addView(t);
+        TextView h=label(headings[category]+"精选",21,INK,true);h.setPadding(0,dp(22),0,0);root.addView(h);
+        for(Catalog.Entry entry:Catalog.ENTRIES)if(entry.source.category==category)showRow(root,entry.source,entry.detail,true);
+
+        TextView cap=label("官方内容以平台和所在地的播放规则为准。",13,DIM,false);
+        cap.setPadding(0,dp(15),0,dp(16));root.addView(cap);
+        boolean hasSaved=false;
+        for(Source s:items)if(s.category==category){if(!hasSaved)root.addView(label("我的片源",17,INK,true));
+            hasSaved=true;showRow(root,s,"应用内播放 · 长按移除",false);}
+        root.addView(action(manage?"收起片源管理":"片源管理",false,()->{manage=!manage;render();}));
+        if(manage){
+            LinearLayout b=new LinearLayout(this);b.setPadding(0,dp(12),0,0);
+            addWeighted(b,action("＋ 添加链接",false,this::addDialog));addWeighted(b,action("导入 M3U",false,this::pick));root.addView(b);
         }
-        Source sample=null;
-        if(category==0) sample=new Source("NASA Live","https://www.nasa.gov/live/",0,true);
-        if(category==1) sample=new Source("Big Buck Bunny","https://peach.blender.org/download/",1,true);
-        if(category==2) sample=new Source("NASA+ 原创系列","https://plus.nasa.gov/",2,true);
-        if(sample!=null){TextView cap=label("官方来源示例",14,DIM,true);cap.setPadding(0,dp(16),0,dp(2));root.addView(cap);showRow(root,sample,true);}
         setContentView(scroll);
+        if(manage)scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
     }
-    private void showRow(LinearLayout list,Source s,boolean sample){
+    private void showRow(LinearLayout list,Source s,String detail,boolean builtIn){
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(14),dp(12),dp(14),dp(12));box.setBackground(bg(PANEL,12));
         box.addView(label(s.name,17,INK,true));
-        String sub=sample?"打开官方网页 ↗":"应用内播放 · 长按移除";
-        box.addView(label(sub,13,DIM,false));box.setFocusable(true);box.setOnClickListener(v->play(s));
-        if(!sample)box.setOnLongClickListener(v->{new AlertDialog.Builder(this).setTitle("移除片源？").setMessage(s.name)
+        box.addView(label(detail,13,DIM,false));box.setFocusable(true);box.setOnClickListener(v->play(s));
+        if(!builtIn)box.setOnLongClickListener(v->{new AlertDialog.Builder(this).setTitle("移除片源？").setMessage(s.name)
             .setNegativeButton("取消",null).setPositiveButton("移除",(a,b)->{items.remove(s);save();render();}).show();return true;});
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(10);list.addView(box,p);
     }

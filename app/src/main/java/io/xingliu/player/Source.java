@@ -6,7 +6,7 @@ import java.util.*;
 import java.nio.charset.StandardCharsets;
 
 final class Source {
-    static final int LIVE=0, FILM=1, SERIES=2;
+    static final int LIVE=0, FILM=1, SERIES=2, SHORT=3;
     static final int MAX_ITEMS=500, MAX_BYTES=1024*1024;
     final String name, url; final int category; final boolean web;
     Source(String name, String url, int category, boolean web) {
